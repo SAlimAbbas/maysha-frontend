@@ -5,6 +5,7 @@ import Bestsellers from "@/components/home/Bestsellers";
 import RoutineSection from "@/components/home/RoutineSection";
 import CommitmentTrustStrip from "@/components/home/CommitmentTrustStrip";
 import HomeJournalSection from "@/components/home/HomeJournalSection";
+import TrademarkSection from "@/components/home/TrademarkSection";
 import NewsletterStrip from "@/components/home/NewsletterStrip";
 import DistributorBanner from "@/components/home/DistributorBanner";
 import { apiServerFetch } from "@/lib/api";
@@ -70,6 +71,9 @@ export default async function HomePage() {
 
       {/* 7. From the Journal (Skincare Tips, Insights & More) */}
       <HomeJournalSection />
+
+      {/* 8. Registered Trademark Trust & Certificate Section */}
+      <TrademarkSection />
 
       {/* 9. Interested in becoming a Distributor Banner (Google Form) */}
       <DistributorBanner />
