@@ -24,15 +24,20 @@ interface ArticlePageProps {
 const FALLBACK_JOURNAL_HERO =
   "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=1200&q=85";
 
-function resolveSafeImageUrl(img: any, fallback: string = FALLBACK_JOURNAL_HERO): string {
+function resolveSafeImageUrl(
+  img: any,
+  fallback: string = FALLBACK_JOURNAL_HERO,
+): string {
   if (!img) return fallback;
   if (typeof img === "string") {
     const trimmed = img.trim();
     return trimmed.length > 0 ? trimmed : fallback;
   }
   if (typeof img === "object") {
-    if (typeof img.url === "string" && img.url.trim().length > 0) return img.url.trim();
-    if (typeof img.src === "string" && img.src.trim().length > 0) return img.src.trim();
+    if (typeof img.url === "string" && img.url.trim().length > 0)
+      return img.url.trim();
+    if (typeof img.src === "string" && img.src.trim().length > 0)
+      return img.src.trim();
   }
   return fallback;
 }
@@ -47,8 +52,12 @@ export async function generateMetadata({ params }: ArticlePageProps) {
         title: "The Maysha Journal",
       };
     }
-    const metaImg = resolveSafeImageUrl(article.heroImage || (article as any).hero_image);
-    const title = (article.title || (article as any).name || "").trim() || "The Maysha Journal";
+    const metaImg = resolveSafeImageUrl(
+      article.heroImage || (article as any).hero_image,
+    );
+    const title =
+      (article.title || (article as any).name || "").trim() ||
+      "The Maysha Journal";
     return {
       title: `${title} | The Maysha Journal`,
       description:
@@ -74,7 +83,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   let article: Article;
   let relatedFromApi: Article[] = [];
   try {
-    const raw = await apiServerFetch<any>(`articles/${slug}`, { revalidate: 60 });
+    const raw = await apiServerFetch<any>(`articles/${slug}`, {
+      revalidate: 60,
+    });
     article = (raw?.article ? raw.article : raw) as Article;
     if (Array.isArray(raw?.related)) {
       relatedFromApi = raw.related;
@@ -91,14 +102,18 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   let relatedArticles: Article[] = relatedFromApi;
   if (!Array.isArray(relatedArticles) || relatedArticles.length === 0) {
     try {
-      const allArticles = await apiServerFetch<any>("articles", { revalidate: 60 });
+      const allArticles = await apiServerFetch<any>("articles", {
+        revalidate: 60,
+      });
       const list = Array.isArray(allArticles)
         ? allArticles
         : Array.isArray(allArticles?.data)
-        ? allArticles.data
-        : [];
+          ? allArticles.data
+          : [];
       relatedArticles = list
-        .filter((a: Article) => a && a.id !== article.id && a.slug !== article.slug)
+        .filter(
+          (a: Article) => a && a.id !== article.id && a.slug !== article.slug,
+        )
         .slice(0, 3);
     } catch {
       relatedArticles = [];
@@ -113,14 +128,16 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   let recommendedProducts: Product[] = [];
   if (Array.isArray(productSlugs) && productSlugs.length > 0) {
     try {
-      const allProducts = await apiServerFetch<any>("products", { revalidate: 60 });
+      const allProducts = await apiServerFetch<any>("products", {
+        revalidate: 60,
+      });
       const prodList: Product[] = Array.isArray(allProducts)
         ? allProducts
         : Array.isArray(allProducts?.data)
-        ? allProducts.data
-        : [];
+          ? allProducts.data
+          : [];
       recommendedProducts = prodList.filter(
-        (p) => p && productSlugs.includes(p.slug)
+        (p) => p && productSlugs.includes(p.slug),
       );
     } catch {
       recommendedProducts = [];
@@ -129,23 +146,34 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
   const rawContent = article.content || "";
   const isHtml = /<[a-z][\s\S]*>/i.test(rawContent);
-  const paragraphs = !isHtml && rawContent.trim().length > 0
-    ? rawContent.split(/\n\n+/).filter(Boolean)
-    : [];
+  const paragraphs =
+    !isHtml && rawContent.trim().length > 0
+      ? rawContent.split(/\n\n+/).filter(Boolean)
+      : [];
 
-  const heroImage = resolveSafeImageUrl(article.heroImage || (article as any).hero_image);
-  const articleTitle = (article.title || (article as any).name || "").trim() || "The Maysha Journal Article";
+  const heroImage = resolveSafeImageUrl(
+    article.heroImage || (article as any).hero_image,
+  );
+  const articleTitle =
+    (article.title || (article as any).name || "").trim() ||
+    "The Maysha Journal Article";
 
   return (
     <article className="bg-[#FBF9F5] min-h-screen py-10 lg:py-16 border-b border-[#E8E3DA]">
       <div className="max-w-[1040px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-[14px] text-[#736E67]" aria-label="Breadcrumb">
+        <nav
+          className="flex items-center gap-2 text-[14px] text-[#736E67]"
+          aria-label="Breadcrumb"
+        >
           <Link href="/" className="hover:text-[#1A1A1A] transition-colors">
             Home
           </Link>
           <span>/</span>
-          <Link href="/journal" className="hover:text-[#1A1A1A] transition-colors">
+          <Link
+            href="/journal"
+            className="hover:text-[#1A1A1A] transition-colors"
+          >
             Journal
           </Link>
           <span>/</span>
@@ -167,11 +195,13 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             <span className="text-[#736E67]">•</span>
             <span className="text-[13px] text-[#736E67] flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
-              {article.publishedAt ? new Date(article.publishedAt).toLocaleDateString("en-IN", {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              }) : "Recent"}
+              {article.publishedAt
+                ? new Date(article.publishedAt).toLocaleDateString("en-IN", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : "Recent"}
             </span>
           </div>
 
@@ -192,8 +222,12 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 {(article.author || "Maysha").charAt(0)}
               </div>
               <div>
-                <p className="text-[15px] font-semibold text-[#1A1A1A]">{article.author || "Maysha Research"}</p>
-                <p className="text-[13px] text-[#736E67]">{article.authorRole || "Editorial Team"}</p>
+                <p className="text-[15px] font-semibold text-[#1A1A1A]">
+                  {article.author || "Maysha Research"}
+                </p>
+                <p className="text-[13px] text-[#736E67]">
+                  {article.authorRole || "Editorial Team"}
+                </p>
               </div>
             </div>
 
@@ -224,7 +258,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           {isHtml ? (
             <div
               className="article-body prose prose-stone max-w-none text-[#4A4640] leading-relaxed text-[17px] sm:text-[18px] [&>p]:mb-6 [&>p]:leading-relaxed [&>h2]:text-2xl [&>h2]:font-semibold [&>h2]:text-[#1A1A1A] [&>h2]:mt-8 [&>h2]:mb-4 [&>h3]:text-xl [&>h3]:font-semibold [&>h3]:text-[#1A1A1A] [&>h3]:mt-6 [&>h3]:mb-3 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-6 [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-6 [&>blockquote]:border-l-4 [&>blockquote]:border-[#4E5942] [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:my-6 [&>blockquote]:text-[#3E4534] [&_a]:text-[#4E5942] [&_a]:underline [&_a]:font-semibold hover:[&_a]:text-[#1A1A1A] [&_strong]:font-bold [&_strong]:text-[#1A1A1A] [&_em]:italic"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(rawContent) }}
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(rawContent),
+              }}
             />
           ) : (
             <div className="article-body">
@@ -253,7 +289,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 })
               ) : (
                 <p className="text-[17px] sm:text-[18px] text-[#4A4640] leading-relaxed mb-6 font-normal">
-                  {rawContent || article.excerpt || "Article content coming soon."}
+                  {rawContent ||
+                    article.excerpt ||
+                    "Article content coming soon."}
                 </p>
               )}
             </div>
@@ -262,10 +300,13 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           {/* Author Quote Box */}
           <div className="my-10 p-6 sm:p-8 bg-[#FFFFFF] border-l-4 border-[#4E5942] rounded-xs shadow-2xs space-y-2">
             <p className="italic text-[16px] sm:text-[17px] text-[#1A1A1A] leading-relaxed">
-              &ldquo;When topicals mirror the cutaneous lipid matrix, the skin ceases its chronic inflammatory defense cycle and reclaims its natural biological radiance.&rdquo;
+              &ldquo;When topicals mirror the cutaneous lipid matrix, the skin
+              ceases its chronic inflammatory defense cycle and reclaims its
+              natural biological radiance.&rdquo;
             </p>
             <p className="text-[13px] font-semibold text-[#4E5942] tracking-wider uppercase pt-1">
-              — {article.author || "Maysha"}, {article.authorRole || "Editorial Team"}
+              — {article.author || "Maysha"},{" "}
+              {article.authorRole || "Editorial Team"}
             </p>
           </div>
         </div>
@@ -307,7 +348,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 <span className="text-[12px] uppercase tracking-wider font-semibold text-[#4E5942] block">
                   Continue Reading
                 </span>
-                <h2 className="text-2xl font-semibold text-[#1A1A1A]">Related Journal Stories</h2>
+                <h2 className="text-2xl font-semibold text-[#1A1A1A]">
+                  Related Journal Stories
+                </h2>
               </div>
               <Link
                 href="/journal"
@@ -319,7 +362,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {relatedArticles.map((rel) => {
-                const relImage = resolveSafeImageUrl(rel.heroImage || (rel as any).hero_image);
+                const relImage = resolveSafeImageUrl(
+                  rel.heroImage || (rel as any).hero_image,
+                );
                 const relTitle = rel.title?.trim() || "Related Journal Story";
                 return (
                   <Link
@@ -327,7 +372,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                     href={`/journal/${rel.slug}`}
                     className="bg-[#FFFFFF] border border-[#E8E3DA] rounded-xs overflow-hidden group hover:border-[#1A1A1A] transition-all flex flex-col"
                   >
-                    <div className="aspect-[16/10] relative bg-[#EFECE4] overflow-hidden">
+                    <div className="aspect-[16/9] relative bg-[#EFECE4] overflow-hidden">
                       <Image
                         src={relImage}
                         alt={relTitle}
@@ -336,20 +381,22 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                         sizes="(max-width: 768px) 100vw, 33vw"
                       />
                     </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4E5942]">
-                        {rel.category}
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4E5942]">
+                          {rel.category}
+                        </span>
+                        <h3 className="text-[16px] font-semibold text-[#1A1A1A] group-hover:text-[#4E5942] transition-colors leading-snug line-clamp-2">
+                          {rel.title}
+                        </h3>
+                      </div>
+                      <span className="text-[12px] text-[#736E67]">
+                        {rel.readingTime}
                       </span>
-                      <h3 className="text-[16px] font-semibold text-[#1A1A1A] group-hover:text-[#4E5942] transition-colors leading-snug line-clamp-2">
-                        {rel.title}
-                      </h3>
                     </div>
-                    <span className="text-[12px] text-[#736E67]">{rel.readingTime}</span>
-                  </div>
-                </Link>
-              );
-            })}
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}

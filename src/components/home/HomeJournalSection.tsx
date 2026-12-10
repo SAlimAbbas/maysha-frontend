@@ -35,8 +35,10 @@ function formatJournalDate(dateStr?: string): string {
 function resolveSafeImageUrl(raw: any): string {
   if (typeof raw === "string" && raw.trim().length > 0) return raw.trim();
   if (typeof raw === "object" && raw !== null) {
-    if (typeof raw.url === "string" && raw.url.trim().length > 0) return raw.url.trim();
-    if (typeof raw.src === "string" && raw.src.trim().length > 0) return raw.src.trim();
+    if (typeof raw.url === "string" && raw.url.trim().length > 0)
+      return raw.url.trim();
+    if (typeof raw.src === "string" && raw.src.trim().length > 0)
+      return raw.src.trim();
   }
   return "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80";
 }
@@ -61,33 +63,39 @@ export default async function HomeJournalSection() {
         id: "1",
         slug: "the-right-way-to-layer-your-skincare",
         title: "The Right Way to Layer Your Skincare Products",
-        excerpt: "Why application sequence matters for active penetration and lipid absorption.",
+        excerpt:
+          "Why application sequence matters for active penetration and lipid absorption.",
         category: "Skincare Science",
         author: "Maysha Formulation Team",
         readingTime: "5 min read",
-        heroImage: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80",
+        heroImage:
+          "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80",
         publishedAt: "Apr 12, 2026",
       },
       {
         id: "2",
         slug: "why-rose-water-is-a-skincare-essential",
         title: "Why Pure Rose Water is a Barrier Hydration Essential",
-        excerpt: "The chemistry of steam-distilled Damask rose and cellular moisture retention.",
+        excerpt:
+          "The chemistry of steam-distilled Damask rose and cellular moisture retention.",
         category: "Ingredient Focus",
         author: "Botanical Research Lab",
         readingTime: "4 min read",
-        heroImage: "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=800&q=80",
+        heroImage:
+          "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=800&q=80",
         publishedAt: "Apr 8, 2026",
       },
       {
         id: "3",
         slug: "building-a-sustainable-skincare-routine",
         title: "Building a Sustainable & Minimalist Daily Routine",
-        excerpt: "How reducing unnecessary steps strengthens the skin barrier and reduces impact.",
+        excerpt:
+          "How reducing unnecessary steps strengthens the skin barrier and reduces impact.",
         category: "Rituals & Guides",
         author: "Maysha Research",
         readingTime: "6 min read",
-        heroImage: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",
+        heroImage:
+          "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",
         publishedAt: "Apr 2, 2026",
       },
     ];
@@ -128,7 +136,7 @@ export default async function HomeJournalSection() {
                 href={`/journal/${art.slug}`}
                 className="bg-white border border-[#E8E3DA] rounded-xs overflow-hidden flex flex-col group hover:border-[#1A1A1A]/40 transition-all shadow-2xs hover:shadow-xs"
               >
-                <div className="aspect-[16/10] relative bg-[#EFECE4] overflow-hidden">
+                <div className="aspect-[16/9] relative bg-[#EFECE4] overflow-hidden">
                   <Image
                     src={safeImage}
                     alt={art.title || "Journal article"}
@@ -153,7 +161,8 @@ export default async function HomeJournalSection() {
 
                   <div className="pt-3 border-t border-[#F0ECE4] flex items-center justify-between text-[12px] text-[#736E67]">
                     <span className="flex items-center gap-1 font-medium">
-                      <Clock className="w-3.5 h-3.5 text-[#8C867D]" /> {art.readingTime}
+                      <Clock className="w-3.5 h-3.5 text-[#8C867D]" />{" "}
+                      {art.readingTime}
                     </span>
                     <span>{formatJournalDate(art.publishedAt)}</span>
                   </div>
