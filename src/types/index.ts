@@ -67,15 +67,35 @@ export interface Review {
   rating: number;
   date: string;
   isVerified: boolean;
+  isApproved?: boolean;
+  isFeatured?: boolean;
   title: string;
   comment: string;
   images?: string[];
   productId: string;
   productName: string;
+  productSlug?: string;
   helpfulCount: number;
   age?: string;
   skinType?: string;
   skinConcerns?: string;
+}
+
+export interface VideoShort {
+  id: string;
+  title: string;
+  customerName?: string;
+  videoUrl: string;
+  rawVideoUrl?: string;
+  thumbnailUrl?: string;
+  productId?: string | null;
+  productName?: string | null;
+  productSlug?: string | null;
+  productImage?: string | null;
+  viewsCount: number;
+  durationSeconds?: number | null;
+  isActive: boolean;
+  sortOrder: number;
 }
 
 export interface Banner {

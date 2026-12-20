@@ -75,6 +75,12 @@ export async function POST(req: NextRequest) {
     if (rawParams.transformation) {
       paramsToSign.transformation = String(rawParams.transformation);
     }
+    if (rawParams.eager) {
+      paramsToSign.eager = String(rawParams.eager);
+    }
+    if (rawParams.eager_async !== undefined) {
+      paramsToSign.eager_async = String(rawParams.eager_async);
+    }
 
     // Sort parameters alphabetically
     const sortedKeys = Object.keys(paramsToSign).sort();

@@ -7,6 +7,7 @@ const ALLOWED_PATH_PREFIXES = [
   "categories",
   "concerns",
   "banners",
+  "shorts",
   "reviews",
   "cart",
   "checkout",

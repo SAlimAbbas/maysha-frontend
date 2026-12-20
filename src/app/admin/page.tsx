@@ -60,12 +60,16 @@ import {
   DollarSign,
   X,
   Copy,
+  Film,
+  Play,
+  Star,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { apiBffFetch, formatINR } from "@/lib/api";
 import { useUIStore } from "@/stores/uiStore";
 import CloudinaryGalleryUploader from "@/components/admin/CloudinaryGalleryUploader";
 import CloudinaryUploader from "@/components/admin/CloudinaryUploader";
+import CloudinaryVideoUploader from "@/components/admin/CloudinaryVideoUploader";
 import TipTapEditor from "@/components/admin/TipTapEditor";
 
 type AdminTab =
@@ -75,6 +79,7 @@ type AdminTab =
   | "shipping"
   | "categories"
   | "banners"
+  | "shorts"
   | "articles"
   | "reviews"
   | "coupons"
@@ -117,9 +122,39 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [banners, setBanners] = useState<any[]>([]);
+  const [shorts, setShorts] = useState<any[]>([]);
   const [articles, setArticles] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
+  const [showAddShortModal, setShowAddShortModal] = useState(false);
+  const [editingShort, setEditingShort] = useState<any | null>(null);
+  const [isSavingShort, setIsSavingShort] = useState(false);
+  const [shortFormData, setShortFormData] = useState({
+    title: "",
+    customer_name: "",
+    video_url: "",
+    thumbnail_url: "",
+    product_id: "",
+    duration_seconds: 0,
+    is_active: true,
+  });
+  const [showAddReviewModal, setShowAddReviewModal] = useState(false);
+  const [editingReview, setEditingReview] = useState<any | null>(null);
+  const [isSavingReview, setIsSavingReview] = useState(false);
+  const [reviewFormData, setReviewFormData] = useState({
+    product_id: "",
+    author_name: "",
+    rating: 5,
+    title: "",
+    comment: "",
+    age: "",
+    skin_type: "",
+    skin_concerns: "",
+    images: [] as string[],
+    is_verified: true,
+    is_approved: true,
+    is_featured: true,
+  });
   const [showAddCouponModal, setShowAddCouponModal] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<any | null>(null);
   const [isSavingCoupon, setIsSavingCoupon] = useState(false);
@@ -366,6 +401,7 @@ export default function AdminPage() {
         ordersRes,
         catsRes,
         bansRes,
+        shortsRes,
         artsRes,
         revsRes,
         settingsRes,
@@ -381,6 +417,7 @@ export default function AdminPage() {
           .catch(() => apiBffFetch<any>("categories"))
           .catch(() => null),
         apiBffFetch<any>("banners").catch(() => null),
+        apiBffFetch<any>("admin/shorts").catch(() => null),
         apiBffFetch<any>("admin/articles").catch(() => null),
         apiBffFetch<any>("admin/reviews").catch(() => null),
         apiBffFetch<any>("admin/settings").catch(() => null),
@@ -395,6 +432,7 @@ export default function AdminPage() {
       if (ordersRes?.data) setOrders(ordersRes.data);
       if (catsRes?.data) setCategories(catsRes.data);
       if (bansRes?.data) setBanners(bansRes.data);
+      if (shortsRes?.data) setShorts(shortsRes.data);
       if (artsRes?.data) setArticles(artsRes.data);
       if (revsRes?.data) setReviews(revsRes.data);
       if (settingsRes?.data)
@@ -798,6 +836,212 @@ export default function AdminPage() {
       loadAdminData();
     } catch (err: any) {
       addToast("Error", err.message || "Failed to delete review", "error");
+    }
+  };
+
+  // Admin Review Create / Edit / Feature
+  const handleOpenAddReview = () => {
+    setEditingReview(null);
+    setReviewFormData({
+      product_id: products[0]?.id ? String(products[0].id) : "",
+      author_name: "",
+      rating: 5,
+      title: "",
+      comment: "",
+      age: "",
+      skin_type: "",
+      skin_concerns: "",
+      images: [],
+      is_verified: true,
+      is_approved: true,
+      is_featured: true,
+    });
+    setShowAddReviewModal(true);
+  };
+
+  const handleOpenEditReview = (rev: any) => {
+    setEditingReview(rev);
+    setReviewFormData({
+      product_id: String(rev.productId || rev.product_id || ""),
+      author_name: rev.author || rev.author_name || "",
+      rating: Number(rev.rating || 5),
+      title: rev.title || "",
+      comment: rev.comment || "",
+      age: rev.age || "",
+      skin_type: rev.skinType || rev.skin_type || "",
+      skin_concerns: rev.skinConcerns || rev.skin_concerns || "",
+      images: Array.isArray(rev.images) ? rev.images : [],
+      is_verified: Boolean(rev.isVerified ?? rev.is_verified ?? true),
+      is_approved: Boolean(rev.isApproved ?? rev.is_approved ?? true),
+      is_featured: Boolean(rev.isFeatured ?? rev.is_featured ?? false),
+    });
+    setShowAddReviewModal(true);
+  };
+
+  const handleSaveReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewFormData.product_id) {
+      addToast("Missing Product", "Please select a product for this review.", "error");
+      return;
+    }
+    setIsSavingReview(true);
+    try {
+      const payload = {
+        product_id: Number(reviewFormData.product_id),
+        author_name: reviewFormData.author_name.trim(),
+        rating: Number(reviewFormData.rating),
+        title: reviewFormData.title.trim() || null,
+        comment: reviewFormData.comment.trim(),
+        age: reviewFormData.age.trim() || null,
+        skin_type: reviewFormData.skin_type.trim() || null,
+        skin_concerns: reviewFormData.skin_concerns.trim() || null,
+        images: reviewFormData.images,
+        is_verified: reviewFormData.is_verified,
+        is_approved: reviewFormData.is_approved,
+        is_featured: reviewFormData.is_featured,
+      };
+
+      if (editingReview) {
+        await apiBffFetch(`admin/reviews/${editingReview.id}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        addToast("Review Updated", "Product & homepage reviews updated.", "success");
+      } else {
+        await apiBffFetch("admin/reviews", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        addToast("Review Published", "Review added to product page and homepage.", "success");
+      }
+      setShowAddReviewModal(false);
+      loadAdminData();
+    } catch (err: any) {
+      addToast("Error", err.message || "Failed to save review", "error");
+    } finally {
+      setIsSavingReview(false);
+    }
+  };
+
+  const handleToggleReviewFeatured = async (rev: any) => {
+    const nextFeatured = !(rev.isFeatured ?? rev.is_featured);
+    try {
+      await apiBffFetch(`admin/reviews/${rev.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ is_featured: nextFeatured, is_approved: true }),
+      });
+      addToast(
+        nextFeatured ? "Pinned to Homepage" : "Removed from Homepage",
+        nextFeatured
+          ? "This review is now featured on the homepage."
+          : "Review unpinned from homepage highlights.",
+        "success"
+      );
+      loadAdminData();
+    } catch (err: any) {
+      addToast("Error", err.message || "Failed to update review", "error");
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Maysha Shorts Video Operations (Max 12)
+  // -------------------------------------------------------------
+  const handleOpenAddShort = () => {
+    if (shorts.length >= 12) {
+      addToast(
+        "Limit Reached",
+        "Maximum of 12 Maysha Shorts videos allowed. Please remove one before adding a new short.",
+        "error"
+      );
+      return;
+    }
+    setEditingShort(null);
+    setShortFormData({
+      title: "",
+      customer_name: "",
+      video_url: "",
+      thumbnail_url: "",
+      product_id: "",
+      duration_seconds: 0,
+      is_active: true,
+    });
+    setShowAddShortModal(true);
+  };
+
+  const handleOpenEditShort = (short: any) => {
+    setEditingShort(short);
+    setShortFormData({
+      title: short.title || "",
+      customer_name: short.customerName || short.customer_name || "",
+      video_url: short.rawVideoUrl || short.videoUrl || "",
+      thumbnail_url: short.thumbnailUrl || "",
+      product_id: short.productId ? String(short.productId) : "",
+      duration_seconds: Number(short.durationSeconds || 0),
+      is_active: Boolean(short.isActive ?? true),
+    });
+    setShowAddShortModal(true);
+  };
+
+  const handleSaveShort = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shortFormData.video_url) {
+      addToast("Video Missing", "Please upload a vertical video to Cloudinary first.", "error");
+      return;
+    }
+    setIsSavingShort(true);
+    try {
+      const payload = {
+        title: shortFormData.title.trim(),
+        customer_name: shortFormData.customer_name.trim() || null,
+        video_url: shortFormData.video_url.trim(),
+        thumbnail_url: shortFormData.thumbnail_url.trim() || null,
+        product_id: shortFormData.product_id ? Number(shortFormData.product_id) : null,
+        duration_seconds: shortFormData.duration_seconds > 0 ? shortFormData.duration_seconds : null,
+        is_active: shortFormData.is_active,
+      };
+
+      if (editingShort) {
+        await apiBffFetch(`admin/shorts/${editingShort.id}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        addToast("Short Updated", "Maysha Short updated successfully.", "success");
+      } else {
+        await apiBffFetch("admin/shorts", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        addToast("Short Published", "Video added to Maysha Shorts carousel.", "success");
+      }
+      setShowAddShortModal(false);
+      loadAdminData();
+    } catch (err: any) {
+      addToast("Error", err.message || "Failed to save video short", "error");
+    } finally {
+      setIsSavingShort(false);
+    }
+  };
+
+  const handleToggleShortActive = async (short: any) => {
+    try {
+      await apiBffFetch(`admin/shorts/${short.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ is_active: !short.isActive }),
+      });
+      loadAdminData();
+    } catch (err: any) {
+      addToast("Error", err.message || "Failed to toggle visibility", "error");
+    }
+  };
+
+  const handleDeleteShort = async (shortId: string) => {
+    if (!confirm("Remove this video from Maysha Shorts?")) return;
+    try {
+      await apiBffFetch(`admin/shorts/${shortId}`, { method: "DELETE" });
+      addToast("Short Removed", "Video removed from Maysha Shorts.", "info");
+      loadAdminData();
+    } catch (err: any) {
+      addToast("Error", err.message || "Failed to delete short", "error");
     }
   };
 
@@ -2024,6 +2268,7 @@ export default function AdminPage() {
                 🗂️ Categories ({categories.length})
               </option>
               <option value="banners">🖼️ Banners ({banners.length}/7)</option>
+              <option value="shorts">🎬 Maysha Shorts ({shorts.length}/12)</option>
               <option value="articles">
                 📖 Journal Articles ({articles.length})
               </option>
@@ -2084,6 +2329,11 @@ export default function AdminPage() {
                   id: "banners",
                   label: `Banners (${banners.length}/7)`,
                   icon: ImageIcon,
+                },
+                {
+                  id: "shorts",
+                  label: `Maysha Shorts (${shorts.length}/12)`,
+                  icon: Film,
                 },
                 {
                   id: "articles",
@@ -3633,29 +3883,175 @@ export default function AdminPage() {
         )}
 
         {/* ------------------------------------------------------------- */}
+        {/* TAB: MAYSHA SHORTS VIDEO FEEDBACKS (MAX 12) */}
+        {/* ------------------------------------------------------------- */}
+        {activeTab === "shorts" && (
+          <div className="space-y-4 sm:space-y-6 animate-fadeIn">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-[#1A1A1A]">
+                  Maysha Shorts — Client Video Feedbacks ({shorts.length}/12)
+                </h2>
+                <p className="text-[12px] sm:text-[14px] text-[#736E67]">
+                  Upload vertical (9:16) client feedback reels to Cloudinary. Videos are auto-optimized for fast homepage streaming (max 12 videos).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenAddShort}
+                disabled={shorts.length >= 12}
+                className="bg-[#4E5942] hover:bg-[#3F4835] disabled:opacity-50 text-white px-4 py-2.5 rounded-2xs text-[13px] sm:text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Video Short</span>
+              </button>
+            </div>
+
+            {shorts.length === 0 ? (
+              <div className="bg-[#FFFFFF] border border-[#E8E3DA] p-8 sm:p-12 text-center rounded-xs space-y-3">
+                <Film className="w-10 h-10 text-[#4E5942] mx-auto" />
+                <h3 className="text-base font-semibold text-[#1A1A1A]">
+                  No Maysha Shorts uploaded yet
+                </h3>
+                <p className="text-[13px] text-[#736E67] max-w-md mx-auto">
+                  Upload up to 12 vertical client feedback videos. They display in an auto-sliding 9:16 Instagram-style carousel on your homepage.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleOpenAddShort}
+                  className="bg-[#1A1A1A] text-white px-5 py-2.5 rounded-2xs text-[13px] font-semibold cursor-pointer"
+                >
+                  Upload First Short
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {shorts.map((short) => (
+                  <div
+                    key={short.id}
+                    className="bg-white border border-[#E8E3DA] rounded-xs overflow-hidden shadow-2xs flex flex-col"
+                  >
+                    <div className="relative aspect-[9/16] bg-black overflow-hidden group">
+                      {short.thumbnailUrl ? (
+                        <img
+                          src={short.thumbnailUrl}
+                          alt={short.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <video
+                          src={short.videoUrl}
+                          preload="metadata"
+                          muted
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                      <div className="absolute top-2 left-2">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                            short.isActive
+                              ? "bg-[#EDF3E8] text-[#3E4534]"
+                              : "bg-black/70 text-white"
+                          }`}
+                        >
+                          {short.isActive ? "Active" : "Hidden"}
+                        </span>
+                      </div>
+                      <a
+                        href={short.videoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Open video stream"
+                      >
+                        <div className="w-10 h-10 rounded-full bg-white/90 text-[#1A1A1A] flex items-center justify-center shadow">
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </div>
+                      </a>
+                    </div>
+                    <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
+                      <div>
+                        <p className="text-[13px] font-semibold text-[#1A1A1A] line-clamp-2 leading-snug">
+                          {short.title}
+                        </p>
+                        {short.customerName && (
+                          <p className="text-[11px] text-[#736E67] mt-0.5 truncate">
+                            {short.customerName}
+                          </p>
+                        )}
+                        {short.productName && (
+                          <p className="text-[11px] text-[#4E5942] font-medium mt-0.5 truncate">
+                            {short.productName}
+                          </p>
+                        )}
+                      </div>
+                      <div className="pt-2 border-t border-[#F0ECE4] flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleShortActive(short)}
+                          className="text-[11px] font-semibold text-[#5A5650] hover:text-[#1A1A1A] cursor-pointer"
+                        >
+                          {short.isActive ? "Hide" : "Show"}
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditShort(short)}
+                            className="p-1 text-[#4E5942] hover:text-[#1A1A1A] cursor-pointer"
+                            title="Edit short"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteShort(short.id)}
+                            className="p-1 text-[#A94438] hover:opacity-75 cursor-pointer"
+                            title="Delete short"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ------------------------------------------------------------- */}
         {/* TAB 7: REVIEWS MODERATION & CLIENT PHOTOS */}
         {/* ------------------------------------------------------------- */}
         {activeTab === "reviews" && (
           <div className="space-y-4 sm:space-y-6 animate-fadeIn">
-            <div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#1A1A1A]">
-                Customer Reviews Moderation Queue
-              </h2>
-              <p className="text-[12px] sm:text-[14px] text-[#736E67]">
-                Review customer submissions, verify order delivery status, and
-                inspect Cloudinary-hosted photos.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-[#1A1A1A]">
+                  Product &amp; Homepage Reviews ({reviews.length})
+                </h2>
+                <p className="text-[12px] sm:text-[14px] text-[#736E67]">
+                  Add verified/curated reviews directly, moderate customer submissions, and pin standout reviews to the homepage.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenAddReview}
+                className="bg-[#4E5942] hover:bg-[#3F4835] text-white px-4 py-2.5 rounded-2xs text-[13px] sm:text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Product Review</span>
+              </button>
             </div>
 
             {reviews.length === 0 ? (
               <div className="bg-[#FFFFFF] border border-[#E8E3DA] p-8 sm:p-12 text-center rounded-xs space-y-2">
                 <CheckCircle2 className="w-8 h-8 text-[#4E5942] mx-auto" />
                 <h3 className="text-base font-semibold text-[#1A1A1A]">
-                  No pending reviews
+                  No reviews yet
                 </h3>
                 <p className="text-[13px] sm:text-[14px] text-[#736E67]">
-                  All submitted customer ratings have been reviewed and
-                  approved.
+                  Add your first curated client review or wait for customer submissions.
                 </p>
               </div>
             ) : (
@@ -3671,20 +4067,25 @@ export default function AdminPage() {
                           {rev.author || rev.userName || rev.user_name}
                         </span>
                         <span className="text-[#736E67] text-[12px]">
-                          • {rev.rating} ★★★★★
+                          • {rev.rating} ★
                         </span>
                         {rev.isVerified && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#EDF3E8] text-[#3E4534]">
-                            ✓ Verified Order
+                            ✓ Verified Buyer
                           </span>
                         )}
                         {rev.isApproved || rev.is_approved ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#EDF3E8] text-[#3E4534]">
-                            Approved
+                            Published
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#FFF8EB] text-[#8C6D1F]">
                             Queued
+                          </span>
+                        )}
+                        {(rev.isFeatured || rev.is_featured) && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#1A1A1A] text-white">
+                            Featured on Home
                           </span>
                         )}
                       </div>
@@ -3695,9 +4096,11 @@ export default function AdminPage() {
                           {rev.productName || "Product"}
                         </span>
                       </p>
-                      <p className="text-[14px] sm:text-[15px] font-semibold text-[#1A1A1A]">
-                        {rev.title}
-                      </p>
+                      {rev.title && (
+                        <p className="text-[14px] sm:text-[15px] font-semibold text-[#1A1A1A]">
+                          {rev.title}
+                        </p>
+                      )}
                       <p className="text-[13px] sm:text-[14px] text-[#5A5650] leading-relaxed">
                         {rev.comment}
                       </p>
@@ -3726,19 +4129,39 @@ export default function AdminPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 w-full sm:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 sm:pt-0 w-full sm:w-auto">
                       {!(rev.isApproved || rev.is_approved) && (
                         <button
+                          type="button"
                           onClick={() => handleApproveReview(rev.id)}
-                          className="flex-1 sm:flex-none bg-[#4E5942] hover:bg-[#3E4534] text-white px-4 py-2 rounded-2xs text-[13px] font-semibold tracking-wide transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="bg-[#4E5942] hover:bg-[#3E4534] text-white px-3.5 py-2 rounded-2xs text-[12px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Approve</span>
                         </button>
                       )}
                       <button
+                        type="button"
+                        onClick={() => handleToggleReviewFeatured(rev)}
+                        className={`px-3 py-2 rounded-2xs text-[12px] font-semibold border transition-colors cursor-pointer ${
+                          rev.isFeatured || rev.is_featured
+                            ? "bg-[#1A1A1A] text-white border-[#1A1A1A]"
+                            : "bg-white text-[#1A1A1A] border-[#E8E3DA] hover:border-[#1A1A1A]"
+                        }`}
+                      >
+                        {rev.isFeatured || rev.is_featured ? "Home: Featured" : "Pin to Home"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditReview(rev)}
+                        className="bg-white hover:bg-[#FBF9F5] text-[#1A1A1A] border border-[#E8E3DA] hover:border-[#1A1A1A] px-3 py-2 rounded-2xs text-[12px] font-semibold transition-colors cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDeleteReview(rev.id)}
-                        className="flex-1 sm:flex-none bg-[#FFFFFF] hover:bg-[#FDF2F2] text-[#A94438] border border-[#E8E3DA] hover:border-[#A94438] px-3.5 py-2 rounded-2xs text-[13px] font-semibold tracking-wide transition-colors cursor-pointer text-center"
+                        className="bg-[#FFFFFF] hover:bg-[#FDF2F2] text-[#A94438] border border-[#E8E3DA] hover:border-[#A94438] px-3 py-2 rounded-2xs text-[12px] font-semibold transition-colors cursor-pointer"
                       >
                         Delete
                       </button>
@@ -7668,6 +8091,378 @@ export default function AdminPage() {
                   className="px-5 py-2.5 text-[13px] font-semibold bg-[#4E5942] hover:bg-[#3E4534] text-white rounded-2xs transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {isReattemptingNdr ? "Sending Instructions..." : "Submit Re-attempt Request"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD / EDIT MAYSHA SHORT VIDEO */}
+      {showAddShortModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-[#E8E3DA] rounded-xs w-full max-w-lg shadow-2xl my-auto max-h-[92vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-[#E8E3DA] flex items-center justify-between bg-[#FBF9F5]">
+              <div>
+                <h3 className="text-base font-semibold text-[#1A1A1A]">
+                  {editingShort ? "Edit Maysha Short" : "Upload Maysha Short Video"}
+                </h3>
+                <p className="text-[12px] text-[#736E67]">
+                  Vertical 9:16 client feedback video · Slot {editingShort ? editingShort.sortOrder : shorts.length + 1} of 12
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddShortModal(false)}
+                className="text-[#736E67] hover:text-[#1A1A1A] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveShort} className="p-6 space-y-4 overflow-y-auto">
+              <CloudinaryVideoUploader
+                currentVideoUrl={shortFormData.video_url}
+                onUploadSuccess={({ videoUrl, thumbnailUrl, durationSeconds }) =>
+                  setShortFormData((prev) => ({
+                    ...prev,
+                    video_url: videoUrl,
+                    thumbnail_url: prev.thumbnail_url || thumbnailUrl,
+                    duration_seconds: durationSeconds || prev.duration_seconds,
+                  }))
+                }
+              />
+
+              <div>
+                <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                  Video Feedback Headline *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={shortFormData.title}
+                  onChange={(e) =>
+                    setShortFormData({ ...shortFormData, title: e.target.value })
+                  }
+                  placeholder="e.g. How Maysha Rose Water calmed my redness in 7 days"
+                  className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] py-2.5 px-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                    Customer / Creator Name
+                  </label>
+                  <input
+                    type="text"
+                    value={shortFormData.customer_name}
+                    onChange={(e) =>
+                      setShortFormData({ ...shortFormData, customer_name: e.target.value })
+                    }
+                    placeholder="e.g. Riya Kapoor"
+                    className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] py-2.5 px-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                    Tag Product (Optional)
+                  </label>
+                  <select
+                    value={shortFormData.product_id}
+                    onChange={(e) =>
+                      setShortFormData({ ...shortFormData, product_id: e.target.value })
+                    }
+                    className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] py-2.5 px-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                  >
+                    <option value="">No linked product</option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <CloudinaryUploader
+                label="Custom Cover Poster Image (Optional - auto-generated if blank)"
+                folder="maysha/shorts/posters"
+                currentImage={shortFormData.thumbnail_url}
+                onUploadSuccess={(url) =>
+                  setShortFormData({ ...shortFormData, thumbnail_url: url })
+                }
+              />
+
+              <label className="flex items-center gap-2 text-[13px] font-medium text-[#1A1A1A] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={shortFormData.is_active}
+                  onChange={(e) =>
+                    setShortFormData({ ...shortFormData, is_active: e.target.checked })
+                  }
+                  className="accent-[#4E5942] w-4 h-4"
+                />
+                <span>Active on Storefront Maysha Shorts Carousel</span>
+              </label>
+
+              <div className="pt-3 border-t border-[#F0ECE4] flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowAddShortModal(false)}
+                  className="px-4 py-2 text-[13px] font-semibold text-[#736E67] hover:text-[#1A1A1A] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingShort}
+                  className="px-5 py-2.5 text-[13px] font-semibold bg-[#4E5942] hover:bg-[#3E4534] text-white rounded-2xs transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSavingShort
+                    ? "Saving..."
+                    : editingShort
+                    ? "Save Changes"
+                    : "Publish Short"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD / EDIT PRODUCT & HOMEPAGE REVIEW */}
+      {showAddReviewModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-[#E8E3DA] rounded-xs w-full max-w-xl shadow-2xl my-auto max-h-[92vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-[#E8E3DA] flex items-center justify-between bg-[#FBF9F5]">
+              <div>
+                <h3 className="text-base font-semibold text-[#1A1A1A]">
+                  {editingReview ? "Edit Product Review" : "Add Verified / Paid Product Review"}
+                </h3>
+                <p className="text-[12px] text-[#736E67]">
+                  Appears on the selected product page and optionally on the homepage showcase.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddReviewModal(false)}
+                className="text-[#736E67] hover:text-[#1A1A1A] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveReview} className="p-6 space-y-4 overflow-y-auto">
+              <div>
+                <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                  Select Product *
+                </label>
+                <select
+                  required
+                  value={reviewFormData.product_id}
+                  onChange={(e) =>
+                    setReviewFormData({ ...reviewFormData, product_id: e.target.value })
+                  }
+                  className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] py-2.5 px-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                >
+                  <option value="">Choose a product...</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                    Reviewer Name *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={reviewFormData.author_name}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, author_name: e.target.value })
+                    }
+                    placeholder="e.g. Meera Nair"
+                    className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] py-2.5 px-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                    Star Rating *
+                  </label>
+                  <div className="flex items-center gap-1.5 py-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() =>
+                          setReviewFormData({ ...reviewFormData, rating: star })
+                        }
+                        className="p-1 cursor-pointer"
+                        aria-label={`${star} stars`}
+                      >
+                        <Star
+                          className={`w-6 h-6 ${
+                            star <= reviewFormData.rating
+                              ? "text-[#D4A373] fill-current"
+                              : "text-[#E8E3DA]"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-2 text-[13px] font-semibold text-[#1A1A1A]">
+                      {reviewFormData.rating}/5
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                  Review Headline
+                </label>
+                <input
+                  type="text"
+                  value={reviewFormData.title}
+                  onChange={(e) =>
+                    setReviewFormData({ ...reviewFormData, title: e.target.value })
+                  }
+                  placeholder="e.g. Lightweight, non-greasy & leaves hair noticeably smoother"
+                  className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] py-2.5 px-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[13px] font-semibold text-[#1A1A1A] block mb-1">
+                  Review Comment *
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={reviewFormData.comment}
+                  onChange={(e) =>
+                    setReviewFormData({ ...reviewFormData, comment: e.target.value })
+                  }
+                  placeholder="Write the detailed customer review feedback..."
+                  className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[13px] p-3 rounded-2xs focus:outline-none focus:border-[#4E5942]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[12px] font-semibold text-[#736E67] block mb-1">
+                    Age Group (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewFormData.age}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, age: e.target.value })
+                    }
+                    placeholder="e.g. 25 to 34"
+                    className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[12px] py-2 px-2.5 rounded-2xs focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[12px] font-semibold text-[#736E67] block mb-1">
+                    Skin / Hair Type (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewFormData.skin_type}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, skin_type: e.target.value })
+                    }
+                    placeholder="e.g. Combination"
+                    className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[12px] py-2 px-2.5 rounded-2xs focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[12px] font-semibold text-[#736E67] block mb-1">
+                    Concern (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewFormData.skin_concerns}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, skin_concerns: e.target.value })
+                    }
+                    placeholder="e.g. Frizz & Shine"
+                    className="w-full bg-[#FBF9F5] border border-[#E8E3DA] text-[12px] py-2 px-2.5 rounded-2xs focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <CloudinaryGalleryUploader
+                label="Customer Review Photos (Optional)"
+                folder="maysha/reviews"
+                images={reviewFormData.images}
+                onChange={(imgs) =>
+                  setReviewFormData({ ...reviewFormData, images: imgs })
+                }
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <label className="flex items-center gap-2 text-[12px] font-medium text-[#1A1A1A] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={reviewFormData.is_verified}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, is_verified: e.target.checked })
+                    }
+                    className="accent-[#4E5942] w-4 h-4"
+                  />
+                  <span>Verified Buyer Badge</span>
+                </label>
+                <label className="flex items-center gap-2 text-[12px] font-medium text-[#1A1A1A] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={reviewFormData.is_approved}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, is_approved: e.target.checked })
+                    }
+                    className="accent-[#4E5942] w-4 h-4"
+                  />
+                  <span>Publish Immediately</span>
+                </label>
+                <label className="flex items-center gap-2 text-[12px] font-medium text-[#1A1A1A] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={reviewFormData.is_featured}
+                    onChange={(e) =>
+                      setReviewFormData({ ...reviewFormData, is_featured: e.target.checked })
+                    }
+                    className="accent-[#4E5942] w-4 h-4"
+                  />
+                  <span>Show on Homepage</span>
+                </label>
+              </div>
+
+              <div className="pt-3 border-t border-[#F0ECE4] flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowAddReviewModal(false)}
+                  className="px-4 py-2 text-[13px] font-semibold text-[#736E67] hover:text-[#1A1A1A] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingReview}
+                  className="px-5 py-2.5 text-[13px] font-semibold bg-[#4E5942] hover:bg-[#3E4534] text-white rounded-2xs transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSavingReview
+                    ? "Saving..."
+                    : editingReview
+                    ? "Update Review"
+                    : "Publish Review"}
                 </button>
               </div>
             </form>
